@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direct care minutes</title>
+<meta name="claude:search" content="A calculator that totals minutes for a day under Direct Care (PC001) and Indirect Care (PC002) and subtracts Fee For Service time, where every row can be entered as start and end times or as a number of minutes. It shows the net minutes, then divides by 15 and rounds to whole Calls, rounding up when 8 or more minutes are left over. A light pastel page in mint, sky blue, pink and lilac set in Calibri, with Help, Example and Marina switches at the top right. Marina, a photo-style IUD mascot with cartoon eyes, floats at the top right as the page scrolls, with a speech bubble showing a different short positive affirmation each day that can be closed. Also called a 15-minute unit calculator or 8-minute rule calculator.">
+<meta name="theme-color" content="#FFF4F9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Care minutes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one narrow column of white cards on a pastel sky. Mint and sky blue add
+     (Direct Care, Indirect Care), pink subtracts (Fee For Service), lilac totals.
+     Calibri throughout, with Carlito (same metrics) where Calibri is not installed.
+     Light only, by choice. */
+  --paper: #FFF4F9;
+  --surface: #FFFFFF;
+  --ink: #3A2E4D;
+  --muted: #6B6080;
+  --line: #E6DAF0;
+  --mint: #17705B;
+  --mint-mid: #74D4B2;
+  --mint-soft: #D3F5E7;
+  --sky: #1F5F99;
+  --sky-mid: #9CCBF5;
+  --sky-soft: #DDF0FF;
+  --pink: #A83660;
+  --pink-mid: #FF9DB8;
+  --pink-soft: #FFDDE7;
+  --lilac-mid: #B9A7E8;
+  --lilac-soft: #EAE2FF;
+  --butter: #FFF3C4;
+  --font: Calibri, Carlito, "Segoe UI", Candara, system-ui, sans-serif;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; min-height: 100%; }
+body {
+  margin: 0;
+  min-height: 100%;
+  background-color: var(--paper);
+  background-image: linear-gradient(160deg, var(--paper) 0%, #F4EEFF 48%, var(--sky-soft) 100%);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.4;
+}
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 28px 16px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+h1, h2, p, ol, ul, dl, dd { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+button, input { font-family: inherit; }
+button { font-size: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--lilac-mid); outline-offset: 2px; }
+
+/* Header */
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.top h1 {
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.top .date { color: var(--muted); font-size: 16px; margin-top: 4px; }
+.top-toggles { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; }
+
+.switch {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.top-toggles .switch { height: 34px; flex-direction: row-reverse; }
+.switch .track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #D6C9E6;
+  transition: background-color 160ms ease;
+}
+.switch .knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(58, 46, 77, 0.3);
+  transition: transform 160ms ease;
+}
+.switch[aria-checked="true"] { color: var(--ink); }
+.switch[aria-checked="true"] .track { background: var(--tone-mid, var(--lilac-mid)); }
+.switch[aria-checked="true"] .knob { transform: translateX(18px); }
+
+.help {
+  background: var(--surface);
+  border: 2px solid var(--lilac-mid);
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.help h2 { font-size: 22px; font-weight: 700; }
+.help ol { list-style: decimal; padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; max-width: 65ch; }
+.help ul { list-style: disc; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; max-width: 65ch; color: var(--muted); }
+.help b { font-weight: 700; }
+
+.example {
+  padding: 12px 16px;
+  background: var(--butter);
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Entry sections */
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  --tone: var(--mint);
+  --tone-mid: var(--mint-mid);
+  --tone-soft: var(--mint-soft);
+}
+.entry.ind { --tone: var(--sky); --tone-mid: var(--sky-mid); --tone-soft: var(--sky-soft); }
+.entry.sub { --tone: var(--pink); --tone-mid: var(--pink-mid); --tone-soft: var(--pink-soft); }
+.entry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.entry-head h2 {
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sign {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--tone-mid);
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+}
+.subtotal {
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tone);
+  background: var(--tone-soft);
+  border-radius: 999px;
+  padding: 4px 14px;
+  white-space: nowrap;
+}
+.hint { color: var(--muted); font-size: 16px; max-width: 65ch; }
+
+.rows { display: flex; flex-direction: column; gap: 8px; }
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px 14px;
+}
+.num {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--tone-soft);
+  color: var(--tone);
+  font-size: 15px;
+  font-weight: 700;
+}
+.fields {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+}
+.field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px; min-width: 0; }
+.field span { font-size: 14px; font-weight: 700; color: var(--muted); }
+.field input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  font-weight: 700;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.field input:hover { border-color: var(--tone-mid); }
+.field input:focus-visible { outline: 3px solid var(--tone-mid); outline-offset: 1px; border-color: var(--tone-mid); }
+
+.out {
+  flex: 0 0 auto;
+  min-width: 7ch;
+  margin-left: auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 42px;
+  white-space: nowrap;
+}
+.out.blank { color: var(--muted); }
+.remove {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--muted);
+}
+.remove:hover { background: var(--pink-soft); border-color: var(--pink-mid); color: var(--pink); }
+.note {
+  flex: 1 0 100%;
+  font-size: 16px;
+  color: var(--pink);
+  font-weight: 700;
+}
+.empty { color: var(--muted); font-size: 16px; padding: 4px 0; }
+.add-btn {
+  align-self: flex-start;
+  background: var(--tone-soft);
+  border: 0;
+  border-radius: 999px;
+  color: var(--tone);
+  font-weight: 700;
+  font-size: 16px;
+  padding: 10px 18px;
+}
+.add-btn:hover { background: var(--tone-mid); color: var(--ink); }
+
+/* Summary */
+.total {
+  background: var(--lilac-soft);
+  border-radius: 24px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.total h2 { font-size: 22px; font-weight: 700; }
+.ledger { display: flex; flex-direction: column; gap: 8px; }
+.ledger > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ledger dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 19px;
+  white-space: nowrap;
+  text-align: right;
+}
+.ledger .direct dd { color: var(--mint); }
+.ledger .indirect dd { color: var(--sky); }
+.ledger .minus dd { color: var(--pink); }
+.ledger .net {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 2px dotted var(--lilac-mid);
+  font-weight: 700;
+}
+.ledger .net dd { font-size: 26px; }
+.ledger .net small {
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.units {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 28px;
+  padding-top: 20px;
+  border-top: 2px dotted var(--lilac-mid);
+}
+.units-result { display: flex; flex-direction: column; }
+#units-num {
+  font-weight: 700;
+  font-size: 92px;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+#units-label {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.work { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#calc-line {
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 700;
+}
+.ruler { display: flex; flex-direction: column; gap: 5px; }
+.strip, .strip-key { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 3px; }
+.strip i {
+  height: 22px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.8);
+  transition: background-color 160ms ease;
+  position: relative;
+}
+.strip i.on { background: var(--lilac-mid); }
+.strip.up i.on { background: var(--mint-mid); }
+.strip i:nth-child(8)::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.strip-key { font-size: 14px; font-weight: 700; color: var(--muted); }
+.strip-key span:first-child { grid-column: 1 / 8; }
+.strip-key span:last-child { grid-column: 8 / 16; padding-left: 2px; }
+#rule-line { font-size: 16px; }
+#warn {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--pink);
+  background: var(--pink-soft);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.total-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.total-actions button {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.total-actions button:hover { border-color: var(--lilac-mid); }
+.total-actions .spacer { flex: 1 1 0; }
+#copy-status { font-size: 16px; color: var(--muted); }
+
+/* Entry-style switch, tucked into the top right corner of each row */
+.row { position: relative; }
+.row .switch {
+  position: absolute;
+  top: 7px;
+  right: 14px;
+  height: 24px;
+  padding: 0 2px;
+  gap: 6px;
+  font-size: 14px;
+  flex-direction: row-reverse;
+}
+.row .switch .track { width: 32px; height: 18px; }
+.row .switch .knob { width: 12px; height: 12px; }
+.row .switch[aria-checked="true"] .knob { transform: translateX(14px); }
+@media (max-width: 720px) {
+  .row { padding-top: 38px; }
+}
+
+/* Marina the mascot: stays at the top right while the page scrolls, with the day's affirmation above her */
+.buddy {
+  position: fixed;
+  right: max(12px, calc(50vw - 590px));
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+.bubble {
+  position: relative;
+  max-width: 230px;
+  padding: 12px 34px 12px 14px;
+  background: var(--surface);
+  border: 2px solid var(--lilac-mid);
+  border-radius: 18px;
+  box-shadow: 0 6px 16px rgba(90, 70, 130, 0.16);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  pointer-events: auto;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  right: 50px;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  background: var(--surface);
+  border-right: 2px solid var(--lilac-mid);
+  border-bottom: 2px solid var(--lilac-mid);
+  transform: rotate(45deg);
+}
+.bubble-name { display: block; font-size: 13px; color: var(--pink); }
+.bubble-x {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--muted);
+}
+.bubble-x:hover { background: var(--pink-soft); color: var(--pink); }
+.buddy-fig {
+  display: block;
+  transform: rotate(var(--sway, 0deg));
+  transform-origin: 50% 20%;
+  transition: transform 500ms ease-out;
+}
+.buddy-fig img {
+  display: block;
+  height: 260px;
+  width: auto;
+  filter: drop-shadow(0 8px 10px rgba(90, 70, 130, 0.25));
+  animation: buddy-bob 5s ease-in-out infinite alternate;
+}
+@keyframes buddy-bob {
+  from { transform: translateY(-5px) rotate(-1.5deg); }
+  to   { transform: translateY(5px) rotate(1.5deg); }
+}
+/* Narrower windows: keep a gutter on the right for Marina so she never covers the entries,
+   and move the switches clear of her speech bubble. */
+@media (max-width: 1204px) {
+  body.has-buddy main { padding-right: max(16px, calc(126px - max(0px, (100vw - 680px) / 2))); }
+  body.has-buddy .top { padding-right: max(0px, calc(250px - max(126px, (100vw - 680px) / 2 + 16px))); }
+  .buddy-fig img { height: 210px; }
+  .bubble::after { right: 42px; }
+}
+
+@media (max-width: 480px) {
+  .buddy { right: 8px; gap: 10px; }
+  .bubble { max-width: 200px; font-size: 15px; }
+  .bubble::after { right: 27px; }
+  .buddy-fig img { height: 150px; }
+  body.has-buddy main { padding-top: 110px; padding-right: 16px; }
+  body.has-buddy .top { padding-right: 84px; }
+  .top h1 { font-size: 30px; }
+  .total { padding: 20px 16px; }
+  .units { grid-template-columns: minmax(0, 1fr); }
+  #units-num { font-size: 76px; }
+  .num { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip i, .switch .track, .switch .knob, .buddy-fig { transition: none; }
+  .buddy-fig img { animation: none; }
+}
+</style>
+</head>
+<body>
+<main id="app">
+  <header class="top">
+    <div>
+      <h1>Direct care minutes</h1>
+      <p class="date" id="today"></p>
+    </div>
+    <div class="top-toggles">
+      <button type="button" class="switch" role="switch" id="help-toggle" data-action="help" aria-checked="false" aria-controls="help-panel">
+        <span class="track" aria-hidden="true"><span class="knob"></span></span><span>Help</span>
+      </button>
+      <button type="button" class="switch" role="switch" id="example-toggle" data-action="example" aria-checked="false">
+        <span class="track" aria-hidden="true"><span class="knob"></span></span><span>Example</span>
+      </button>
+      <button type="button" class="switch" role="switch" id="mascot-toggle" data-action="mascot" aria-checked="true" aria-controls="buddy">
+        <span class="track" aria-hidden="true"><span class="knob"></span></span><span>Marina</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="help" id="help-panel" aria-labelledby="help-h" hidden>
+    <h2 id="help-h">How this works</h2>
+    <ol>
+      <li><b>Direct Care (PC001)</b> and <b>Indirect Care (PC002)</b>: add a row for each period of the day and enter its start and end time. If you already know how long it was, turn on <b>Minutes</b> for that row and type the number of minutes instead. The minutes for each row show on the right.</li>
+      <li><b>Fee For Service</b>: time to take off. Type the minutes, or turn on <b>Start and end time</b> for that row to enter times instead.</li>
+      <li><b>Summary</b>: direct care plus indirect care, minus fee for service, gives the total minutes.</li>
+      <li><b>Calls</b>: the total minutes divided by 15. Left-over minutes of 1 to 7 round down, and 8 or more round up. For example, 340 minutes is 22 with 10 left over, so 23 Calls.</li>
+    </ol>
+    <ul>
+      <li>Use the &times; button to remove a row, and <b>Clear all</b> at the bottom to empty every section.</li>
+      <li>Turn on <b>Example</b> to see sample entries. Turn it off to get your own entries back.</li>
+      <li>Your entries are kept in this browser for today. The tool opens blank on a new day.</li>
+      <li>Marina, the IUD at the top of the page, has a new encouraging line each day. Press &times; on her speech bubble to hide her, and turn on <b>Marina</b> to bring her back.</li>
+    </ul>
+  </section>
+
+  <p class="example" id="example-banner" hidden>Example entries are showing. Turn off Example to get your own entries back.</p>
+
+  <section class="entry" aria-labelledby="dc-h">
+    <div class="entry-head">
+      <h2 id="dc-h"><span class="sign" aria-hidden="true">+</span>Direct Care (PC001)</h2>
+      <span class="subtotal" id="dc-subtotal"></span>
+    </div>
+    <ol class="rows" id="dc-rows"></ol>
+    <button type="button" class="add-btn" id="dc-add" data-action="add" data-list="dc">+ Add period</button>
+  </section>
+
+  <section class="entry ind" aria-labelledby="ic-h">
+    <div class="entry-head">
+      <h2 id="ic-h"><span class="sign" aria-hidden="true">+</span>Indirect Care (PC002)</h2>
+      <span class="subtotal" id="ic-subtotal"></span>
+    </div>
+    <ol class="rows" id="ic-rows"></ol>
+    <button type="button" class="add-btn" id="ic-add" data-action="add" data-list="ic">+ Add period</button>
+  </section>
+
+  <section class="entry sub" aria-labelledby="ffs-h">
+    <div class="entry-head">
+      <h2 id="ffs-h"><span class="sign" aria-hidden="true">&minus;</span>Fee For Service</h2>
+      <span class="subtotal" id="ffs-subtotal"></span>
+    </div>
+    <p class="hint">Time taken off the care total. Enter minutes, or switch a row to start and end time.</p>
+    <ol class="rows" id="ffs-rows"></ol>
+    <button type="button" class="add-btn" id="ffs-add" data-action="add" data-list="ffs">+ Add subtraction</button>
+  </section>
+
+  <section class="total" aria-labelledby="sum-h">
+    <h2 id="sum-h">Summary</h2>
+    <dl class="ledger">
+      <div class="direct"><dt>Direct care (PC001)</dt><dd id="sum-dc"></dd></div>
+      <div class="indirect"><dt>Indirect care (PC002)</dt><dd id="sum-ic"></dd></div>
+      <div class="minus"><dt>Fee for service</dt><dd id="sum-ffs"></dd></div>
+      <div class="net"><dt>Total minutes</dt><dd><span id="sum-net"></span><small id="sum-hours"></small></dd></div>
+    </dl>
+    <p id="warn" hidden></p>
+    <div class="units">
+      <p class="units-result" aria-live="polite"><span id="units-num">0</span><span id="units-label">Calls</span></p>
+      <div class="work">
+        <p id="calc-line"></p>
+        <div class="ruler" aria-hidden="true">
+          <div class="strip" id="strip"></div>
+          <div class="strip-key"><span>1 to 7 round down</span><span>8 or more round up</span></div>
+        </div>
+        <p id="rule-line"></p>
+      </div>
+    </div>
+    <div class="total-actions">
+      <button type="button" data-action="copy">Copy summary</button>
+      <span id="copy-status" role="status"></span>
+      <span class="spacer"></span>
+      <button type="button" id="undo-btn" data-action="undo" hidden>Undo clear</button>
+      <button type="button" id="clear-btn" data-action="clear">Clear all</button>
+    </div>
+  </section>
+</main>
+
+<aside class="buddy" id="buddy" aria-label="Today's encouragement" hidden>
+  <div class="bubble" id="bubble">
+    <button type="button" class="bubble-x" id="buddy-close" aria-label="Hide Marina">&times;</button>
+    <span class="bubble-name">Marina says</span>
+    <p id="affirmation"></p>
+  </div>
+  <span class="buddy-fig" id="buddy-fig"><img src="iud-mascot-small.png" width="281" height="600" alt="Marina, a hormonal IUD mascot with big cartoon eyes"></span>
+</aside>
+
+<script src="affirmations.js"></script>
+<script>
+(function () {
+  "use strict";
+  var KEY = "direct-care-minutes-v1";
+  var MINUS = "−";
+  var LISTS = ["dc", "ic", "ffs"];   // direct care, indirect care, fee for service
+  var ADDS = ["dc", "ic"];           // lists that add time
+  // How a new row is entered. The row's switch offers the other style.
+  var DEFAULT_MODE = { dc: "times", ic: "times", ffs: "minutes" };
+  function otherMode(list) { return DEFAULT_MODE[list] === "times" ? "minutes" : "times"; }
+  var state = null;
+  var undoState = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- pure calculation ---------- */
+  function toMin(t) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(t || "");
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  }
+  function span(row) {
+    var s = toMin(row.start), e = toMin(row.end);
+    if (s === null && e === null) return { min: 0, status: "empty" };
+    if (s === null) return { min: 0, status: "need-start" };
+    if (e === null) return { min: 0, status: "need-end" };
+    if (e < s) return { min: 0, status: "reversed" };
+    return { min: e - s, status: "ok" };
+  }
+  function rowValue(row) {
+    if (row.mode !== "minutes") return span(row);
+    var raw = String(row.minutes == null ? "" : row.minutes).trim();
+    if (raw === "") return { min: 0, status: "empty" };
+    var n = Number(raw);
+    if (!Number.isInteger(n) || n < 0) return { min: 0, status: "invalid" };
+    return { min: n, status: "ok" };
+  }
+  // Calls are 15-minute blocks: 8 or more left-over minutes round up, 7 or fewer round down.
+  function toCalls(net) {
+    if (net <= 0) return { whole: 0, rem: 0, up: false, calls: 0 };
+    var whole = Math.floor(net / 15), rem = net % 15, up = rem >= 8;
+    return { whole: whole, rem: rem, up: up, calls: whole + (up ? 1 : 0) };
+  }
+  function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+  function hours(n) {
+    var a = Math.abs(n);
+    return (n < 0 ? MINUS : "") + Math.floor(a / 60) + " h " + (a % 60) + " min";
+  }
+  function today() {
+    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+
+  /* ---------- state ---------- */
+  // Every row can be entered as start and end times or as a number of minutes.
+  // Care rows start as times and fee for service rows start as minutes.
+  function newRow(list) {
+    return { id: state.seq++, start: "", end: "", minutes: "", mode: DEFAULT_MODE[list] };
+  }
+  function blankRows() {
+    LISTS.forEach(function (l) { state[l] = [newRow(l)]; });
+  }
+  function blankState() {
+    state = { v: 2, seq: 1, example: false, stash: null, day: today() };
+    blankRows();
+    return state;
+  }
+  function exampleRows() {
+    var period = function (list, s, e) { var r = newRow(list); r.mode = "times"; r.start = s; r.end = e; return r; };
+    var mins = function (list, n) { var r = newRow(list); r.mode = "minutes"; r.minutes = n; return r; };
+    state.dc = [period("dc", "08:00", "10:30"), period("dc", "11:15", "12:00"), period("dc", "13:00", "15:20")];
+    state.ic = [period("ic", "15:30", "16:00"), mins("ic", "15")];
+    state.ffs = [mins("ffs", "15"), period("ffs", "09:00", "09:25")];
+  }
+  // The Example switch sets the person's own entries aside and brings them back when turned off.
+  function setExample(on) {
+    if (on === state.example) return;
+    if (on) {
+      state.stash = {};
+      LISTS.forEach(function (l) { state.stash[l] = state[l]; });
+      exampleRows();
+    } else {
+      var st = state.stash;
+      if (st) LISTS.forEach(function (l) { state[l] = st[l] || []; });
+      else blankRows();
+      state.stash = null;
+    }
+    state.example = on;
+  }
+  function fixRows(rows, list, nextId) {
+    return (Array.isArray(rows) ? rows : []).map(function (r) {
+      var o = { id: nextId(), start: String(r.start || ""), end: String(r.end || ""),
+        minutes: String(r.minutes == null ? "" : r.minutes) };
+      // A saved row keeps the non-default entry style only if something was entered that way.
+      var other = otherMode(list);
+      var used = other === "times" ? (o.start || o.end) : o.minutes;
+      o.mode = r.mode === other && used ? other : DEFAULT_MODE[list];
+      return o;
+    });
+  }
+  function clean(data) {
+    if (!data || !Array.isArray(data.dc) || !Array.isArray(data.ffs)) return null;
+    var seq = 1, next = function () { return seq++; };
+    var out = { v: 2, example: !!data.example, stash: null, day: typeof data.day === "string" ? data.day : "" };
+    LISTS.forEach(function (l) { out[l] = fixRows(data[l], l, next); });
+    if (data.stash && typeof data.stash === "object") {
+      out.stash = {};
+      LISTS.forEach(function (l) { out.stash[l] = fixRows(data.stash[l], l, next); });
+    }
+    out.seq = seq;
+    return out;
+  }
+  // Opening the tool: today's own entries come back; anything older, and the example, does not.
+  function load() {
+    var saved;
+    try { saved = clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return null; }
+    if (!saved || saved.day !== today()) return null;
+    if (saved.example) { state = saved; setExample(false); return state; }
+    return saved;
+  }
+  function save() {
+    state.day = today();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+  }
+  function find(list, id) {
+    return state[list].filter(function (r) { return String(r.id) === String(id); })[0];
+  }
+
+  /* ---------- rendering ---------- */
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function timeField(list, r, field, label) {
+    var id = list + "-" + r.id + "-" + field;
+    return '<label class="field" for="' + id + '"><span>' + label + '</span>' +
+      '<input type="time" id="' + id + '" data-list="' + list + '" data-id="' + r.id +
+      '" data-field="' + field + '" value="' + esc(r[field]) + '"></label>';
+  }
+  var WHAT = { dc: "direct care period ", ic: "indirect care period ", ffs: "fee for service subtraction " };
+  function rowHtml(list, r, i) {
+    var other = otherMode(list), fields;
+    if (r.mode === "minutes") {
+      var mid = list + "-" + r.id + "-minutes";
+      fields = '<label class="field" for="' + mid + '"><span>Minutes</span>' +
+        '<input type="number" id="' + mid + '" min="0" step="1" inputmode="numeric" placeholder="0" data-list="' + list +
+        '" data-id="' + r.id + '" data-field="minutes" value="' + esc(r.minutes) + '"></label>';
+    } else {
+      fields = timeField(list, r, "start", "Start") + timeField(list, r, "end", "End");
+    }
+    // The switch is on when the row uses the entry style that is not its section's default.
+    var sw = '<button type="button" class="switch" role="switch" id="' + list + "-" + r.id + '-mode" data-action="mode" data-list="' +
+      list + '" data-id="' + r.id + '" aria-checked="' + (r.mode === other) + '">' +
+      '<span class="track" aria-hidden="true"><span class="knob"></span></span>' +
+      '<span>' + (other === "minutes" ? "Minutes" : "Start and end time") + '</span></button>';
+    return '<li class="row" data-id="' + r.id + '">' +
+      '<span class="num" aria-hidden="true">' + (i + 1) + '</span>' + sw +
+      '<div class="fields">' + fields + '</div>' +
+      '<output class="out" id="' + list + "-" + r.id + '-out"></output>' +
+      '<button type="button" class="remove" data-action="remove" data-list="' + list + '" data-id="' + r.id +
+      '" aria-label="Remove ' + WHAT[list] + (i + 1) + '">&times;</button>' +
+      '<p class="note" id="' + list + "-" + r.id + '-note" hidden></p></li>';
+  }
+  function renderList(list) {
+    var el = $(list + "-rows");
+    if (!state[list].length) {
+      el.innerHTML = '<li class="empty">' +
+        (list === "ffs" ? "Nothing to subtract." : "No periods yet.") + "</li>";
+      return;
+    }
+    el.innerHTML = state[list].map(function (r, i) { return rowHtml(list, r, i); }).join("");
+  }
+  var NOTES = {
+    "need-start": "Add a start time.",
+    "need-end": "Add an end time.",
+    "reversed": "The end time is before the start time, so this is not counted.",
+    "invalid": "Enter whole minutes, 0 or more."
+  };
+  function showRow(list, r, res, extra) {
+    var out = $(list + "-" + r.id + "-out"), note = $(list + "-" + r.id + "-note");
+    if (!out) return;
+    if (res.status === "ok") {
+      out.textContent = (list === "ffs" ? MINUS : "") + res.min + " min";
+      out.classList.remove("blank");
+    } else {
+      out.textContent = "—";
+      out.classList.add("blank");
+    }
+    var msg = NOTES[res.status] || extra || "";
+    note.textContent = msg;
+    note.hidden = !msg;
+  }
+  function totals() {
+    var sum = function (a, r) { return a + r.min; };
+    var t = { res: {} };
+    LISTS.forEach(function (l) { t.res[l] = state[l].map(rowValue); });
+    LISTS.forEach(function (l) { t[l] = t.res[l].reduce(sum, 0); });
+    t.net = t.dc + t.ic - t.ffs;
+    t.c = toCalls(t.net);
+    return t;
+  }
+  function signed(n) { return (n < 0 ? MINUS + Math.abs(n) : n) + " min"; }
+  function recalc() {
+    var t = totals();
+
+    ADDS.forEach(function (list) {
+      // Timed periods in the same section that overlap would count the same minutes twice.
+      var res = t.res[list], overlap = {};
+      state[list].forEach(function (a, i) {
+        if (a.mode === "minutes" || res[i].status !== "ok") return;
+        state[list].forEach(function (b, j) {
+          if (j <= i || b.mode === "minutes" || res[j].status !== "ok") return;
+          if (toMin(a.start) < toMin(b.end) && toMin(b.start) < toMin(a.end)) { overlap[i] = j + 1; overlap[j] = i + 1; }
+        });
+      });
+      state[list].forEach(function (r, i) {
+        showRow(list, r, res[i], overlap[i] ? "Overlaps period " + overlap[i] + ", so those minutes are counted twice." : "");
+      });
+      $(list + "-subtotal").textContent = t[list] + " min";
+      $("sum-" + list).textContent = t[list] + " min";
+    });
+    state.ffs.forEach(function (r, i) { showRow("ffs", r, t.res.ffs[i], ""); });
+    $("ffs-subtotal").textContent = MINUS + t.ffs + " min";
+    $("sum-ffs").textContent = MINUS + " " + t.ffs + " min";
+    $("sum-net").textContent = signed(t.net);
+    $("sum-hours").textContent = hours(t.net);
+
+    var warn = $("warn");
+    warn.hidden = t.net >= 0;
+    warn.textContent = t.net < 0
+      ? "Fee for service is " + plural(Math.abs(t.net), "minute") + " more than direct and indirect care together. Check the entries above."
+      : "";
+
+    var c = t.c;
+    $("units-num").textContent = c.calls;
+    $("units-label").textContent = c.calls === 1 ? "Call" : "Calls";
+    var calc, rule;
+    if (t.net <= 0) {
+      calc = "0 ÷ 15 = 0";
+      rule = "No minutes to turn into Calls yet.";
+    } else if (c.rem === 0) {
+      calc = t.net + " ÷ 15 = " + c.whole + " exactly";
+      rule = "No minutes left over, so nothing to round.";
+    } else {
+      calc = t.net + " ÷ 15 = " + c.whole + " full, " + c.rem + " min left over";
+      rule = plural(c.rem, "left-over minute") + (c.up ? " is 8 or more, so it rounds up to " : " is under 8, so it rounds down to ") +
+        plural(c.calls, "Call") + ".";
+    }
+    $("calc-line").textContent = calc;
+    $("rule-line").textContent = rule;
+    var strip = $("strip");
+    strip.classList.toggle("up", c.up);
+    Array.prototype.forEach.call(strip.children, function (cell, i) {
+      cell.classList.toggle("on", i < c.rem);
+    });
+
+    $("example-banner").hidden = !state.example;
+    $("example-toggle").setAttribute("aria-checked", String(!!state.example));
+    $("undo-btn").hidden = !undoState;
+  }
+  function renderAll() {
+    LISTS.forEach(renderList);
+    recalc();
+  }
+  function touched() {
+    undoState = null;
+    $("copy-status").textContent = "";
+  }
+
+  /* ---------- events ---------- */
+  var app = $("app");
+  app.addEventListener("input", function (e) {
+    var el = e.target;
+    if (!el.dataset || !el.dataset.field) return;
+    var row = find(el.dataset.list, el.dataset.id);
+    if (!row) return;
+    row[el.dataset.field] = el.value;
+    touched();
+    recalc();
+    save();
+  });
+  app.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    var action = btn.dataset.action, list = btn.dataset.list, row;
+    if (action === "help") {
+      var panel = $("help-panel");
+      panel.hidden = !panel.hidden;
+      btn.setAttribute("aria-checked", String(!panel.hidden));
+      return;
+    } else if (action === "mascot") {
+      setMascot($("buddy").hidden);
+      return;
+    } else if (action === "example") {
+      touched();
+      setExample(!state.example);
+      renderAll();
+    } else if (action === "add") {
+      touched();
+      row = newRow(list);
+      state[list].push(row);
+      renderList(list);
+      recalc();
+      var first = $(list + "-" + row.id + "-start") || $(list + "-" + row.id + "-minutes");
+      if (first) first.focus();
+    } else if (action === "remove") {
+      touched();
+      state[list] = state[list].filter(function (r) { return String(r.id) !== btn.dataset.id; });
+      renderList(list);
+      recalc();
+      $(list + "-add").focus();
+    } else if (action === "mode") {
+      row = find(list, btn.dataset.id);
+      if (!row) return;
+      touched();
+      row.mode = row.mode === "times" ? "minutes" : "times";
+      renderList(list);
+      recalc();
+      var again = $(list + "-" + row.id + "-mode");
+      if (again) again.focus();
+    } else if (action === "clear") {
+      undoState = JSON.stringify(state);
+      blankState();
+      $("copy-status").textContent = "";
+      renderAll();
+      $("dc-" + state.dc[0].id + "-start").focus();
+    } else if (action === "undo") {
+      if (!undoState) return;
+      state = clean(JSON.parse(undoState)) || blankState();
+      undoState = null;
+      renderAll();
+    } else if (action === "copy") {
+      var t = totals();
+      var text = "Direct care (PC001): " + t.dc + " min\n" +
+        "Indirect care (PC002): " + t.ic + " min\n" +
+        "Fee for service: " + MINUS + t.ffs + " min\n" +
+        "Total minutes: " + signed(t.net) + "\n" +
+        "Calls (total ÷ 15, 8 or more left over rounds up): " + t.c.calls;
+      var status = $("copy-status");
+      var failed = function () { status.textContent = "Copying is blocked here. Select the numbers above to copy them."; };
+      try {
+        navigator.clipboard.writeText(text).then(function () { status.textContent = "Copied."; }, failed);
+      } catch (err) { failed(); }
+      return;
+    }
+    save();
+  });
+
+  /* ---------- mascot ---------- */
+  // Hidden or shown is remembered on its own, so it outlasts the daily reset of the entries.
+  var MASCOT_KEY = "direct-care-minutes-mascot";
+  function mascotWanted() {
+    try { return localStorage.getItem(MASCOT_KEY) !== "off"; } catch (e) { return true; }
+  }
+  // One line per calendar day, in list order: 366 or more lines means no repeat within a year.
+  function todaysAffirmation() {
+    var list = window.AFFIRMATIONS || [];
+    if (!list.length) return "";
+    var d = new Date();
+    var dayNumber = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    return list[dayNumber % list.length];
+  }
+  function showMascot(on) {
+    var line = todaysAffirmation();
+    $("affirmation").textContent = line;
+    $("bubble").hidden = !line;
+    $("buddy").hidden = !on;
+    $("mascot-toggle").setAttribute("aria-checked", String(on));
+    document.body.classList.toggle("has-buddy", on);
+  }
+  function setMascot(on) {
+    try { localStorage.setItem(MASCOT_KEY, on ? "on" : "off"); } catch (e) { /* storage unavailable */ }
+    showMascot(on);
+  }
+  $("buddy-close").addEventListener("click", function () {
+    setMascot(false);
+    $("mascot-toggle").focus();
+  });
+  // A page left open overnight picks up the new day's line when it is looked at again.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !$("buddy").hidden) showMascot(true);
+  });
+  // The mascot leans a little with the scroll, then settles.
+  var lastY = window.scrollY, settle = null;
+  var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.addEventListener("scroll", function () {
+    var y = window.scrollY, lean = Math.max(-7, Math.min(7, (y - lastY) * 0.25));
+    lastY = y;
+    if (calm) return;
+    var fig = $("buddy-fig");
+    fig.style.setProperty("--sway", lean + "deg");
+    clearTimeout(settle);
+    settle = setTimeout(function () { fig.style.setProperty("--sway", "0deg"); }, 140);
+  }, { passive: true });
+
+  /* ---------- boot ---------- */
+  function start(data) {
+    state = clean(data) || load() || blankState();
+    var strip = $("strip");
+    for (var i = 0; i < 15; i++) strip.appendChild(document.createElement("i"));
+    $("today").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    renderAll();
+    showMascot(mascotWanted());
+  }
+  // Offline support on the hosted site. Skipped inside a frame (such as a preview), where it is not allowed.
+  if ("serviceWorker" in navigator && location.protocol === "https:" && window.top === window) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").catch(function () { /* the tool works without it */ });
+    });
+  }
+
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(function () { return state; });
+  if (hot && hot.ready) hot.ready(start);
+  else start(hot && hot.data ? hot.data : {});
+})();
+</script>
+</body>
+</html>

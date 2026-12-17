@@ -1,0 +1,5 @@
+# Source images and prompts stay on this computer; only the small mascot is part of the site.
+iud-mascot*
+!iud-mascot-small.png
+.DS_Store
+.claude/
