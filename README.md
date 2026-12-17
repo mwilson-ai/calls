@@ -29,7 +29,7 @@ After the first visit it also works without a connection.
 
 ## Privacy
 
-Everything you type stays in your own browser on your own device. Nothing is sent anywhere, and there are no accounts or tracking. Entries are kept for the current day and the tool opens blank on a new day.
+Everything you type stays in your own browser on your own device. Nothing is sent anywhere, and there are no accounts or tracking. Entries are not saved: the tool opens blank every time, and closing or refreshing the page clears them.
 
 ## Files
 

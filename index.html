@@ -639,7 +639,7 @@ button, input { touch-action: manipulation; }
       <li><b>Time picker</b>: turn this on to choose times from your device's scrolling time picker instead of typing.</li>
       <li>Use the &times; button to remove a row, and <b>Clear all</b> at the bottom to empty every section.</li>
       <li>Turn on <b>Example</b> to see sample entries. Turn it off to get your own entries back.</li>
-      <li>Your entries are kept in this browser for today. The tool opens blank on a new day.</li>
+      <li>The tool opens blank every time. Closing or refreshing the page clears your entries, so copy the summary first if you need it.</li>
       <li>Marina, the IUD at the top of the page, has a new encouraging line each day. Press &times; on her speech bubble to hide her, and turn on <b>Marina</b> to bring her back.</li>
     </ul>
   </section>
@@ -815,10 +815,6 @@ button, input { touch-action: manipulation; }
     var a = Math.abs(n);
     return (n < 0 ? MINUS : "") + Math.floor(a / 60) + " h " + (a % 60) + " min";
   }
-  function today() {
-    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
-  }
 
   /* ---------- state ---------- */
   // Every row can be entered as start and end times or as a number of minutes.
@@ -830,7 +826,7 @@ button, input { touch-action: manipulation; }
     LISTS.forEach(function (l) { state[l] = [newRow(l)]; });
   }
   function blankState() {
-    state = { v: 2, seq: 1, example: false, stash: null, day: today() };
+    state = { v: 2, seq: 1, example: false, stash: null };
     blankRows();
     return state;
   }
@@ -870,7 +866,7 @@ button, input { touch-action: manipulation; }
   function clean(data) {
     if (!data || !Array.isArray(data.dc) || !Array.isArray(data.ffs)) return null;
     var seq = 1, next = function () { return seq++; };
-    var out = { v: 2, example: !!data.example, stash: null, day: typeof data.day === "string" ? data.day : "" };
+    var out = { v: 2, example: !!data.example, stash: null };
     LISTS.forEach(function (l) { out[l] = fixRows(data[l], l, next); });
     if (data.stash && typeof data.stash === "object") {
       out.stash = {};
@@ -879,17 +875,10 @@ button, input { touch-action: manipulation; }
     out.seq = seq;
     return out;
   }
-  // Opening the tool: today's own entries come back; anything older, and the example, does not.
-  function load() {
-    var saved;
-    try { saved = clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return null; }
-    if (!saved || saved.day !== today()) return null;
-    if (saved.example) { state = saved; setExample(false); return state; }
-    return saved;
-  }
-  function save() {
-    state.day = today();
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+  // Entries are never kept between visits: every open or refresh starts blank.
+  // This also clears anything an earlier version of the tool saved in this browser.
+  function forgetSavedEntries() {
+    try { localStorage.removeItem(KEY); } catch (e) { /* storage unavailable */ }
   }
   function find(list, id) {
     return state[list].filter(function (r) { return String(r.id) === String(id); })[0];
@@ -1086,7 +1075,6 @@ button, input { touch-action: manipulation; }
     else row[el.dataset.field] = el.value;
     touched();
     recalc();
-    save();
   });
   // Leaving a typed time box: tidy the text, or flag it if it cannot be read.
   app.addEventListener("change", function (e) {
@@ -1096,7 +1084,6 @@ button, input { touch-action: manipulation; }
     if (!row) return;
     readTyped(el, row, true);
     recalc();
-    save();
   });
   app.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-action]");
@@ -1176,7 +1163,6 @@ button, input { touch-action: manipulation; }
       } catch (err) { failed(); }
       return;
     }
-    save();
   });
 
   /* ---------- how times are entered ---------- */
@@ -1256,7 +1242,8 @@ button, input { touch-action: manipulation; }
 
   /* ---------- boot ---------- */
   function start(data) {
-    state = clean(data) || load() || blankState();
+    forgetSavedEntries();
+    state = clean(data) || blankState();
     setTimeEntry(savedTimeEntry(), false);
     ["pc1-strip", "pc2-strip"].forEach(function (id) {
       for (var i = 0; i < 15; i++) $(id).appendChild(document.createElement("i"));
