@@ -6,10 +6,15 @@ A small calculator for turning a day's care time into Calls.
 
 ## What it does
 
-- **Direct Care (PC001)** and **Indirect Care (PC002):** add a row for each period, as start and end times or as a number of minutes.
-- **Fee For Service:** time taken off the total, as minutes or as start and end times.
-- **Summary:** direct care plus indirect care, minus fee for service.
-- **Calls:** the total minutes divided by 15. Left-over minutes of 1 to 7 round down; 8 or more round up.
+The day is tallied as two separate results, one per billing code.
+
+- **PC001:** Direct Care minutes minus Fee For Service minutes.
+- **PC002:** Indirect Care minutes.
+- **Calls:** each result is divided by 15. Left-over minutes of 1 to 7 round down; 8 or more round up.
+
+Every row can be entered as start and end times or as a number of minutes.
+
+On a phone, times are typed as digits (830 for 8:30, 230 or 1430 for 2:30 PM) with an AM/PM button to correct the guess. Turn on **Time picker** at the top to use the phone's scrolling time picker instead.
 
 Marina, the mascot at the top of the page, shows a different encouraging line each day.
 

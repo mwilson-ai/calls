@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Direct care minutes</title>
-<meta name="claude:search" content="A calculator that totals minutes for a day under Direct Care (PC001) and Indirect Care (PC002) and subtracts Fee For Service time, where every row can be entered as start and end times or as a number of minutes. It shows the net minutes, then divides by 15 and rounds to whole Calls, rounding up when 8 or more minutes are left over. A light pastel page in mint, sky blue, pink and lilac set in Calibri, with Help, Example and Marina switches at the top right. Marina, a photo-style IUD mascot with cartoon eyes, floats at the top right as the page scrolls, with a speech bubble showing a different short positive affirmation each day that can be closed. Also called a 15-minute unit calculator or 8-minute rule calculator.">
+<meta name="claude:search" content="A calculator for a day of care time that gives two results. PC001 is Direct Care minutes minus Fee For Service minutes, and PC002 is Indirect Care minutes; each is divided by 15 and rounded to whole Calls, rounding up when 8 or more minutes are left over. Every row can be entered as start and end times or as a number of minutes, and times can be typed as digits or chosen with the device time picker. A light pastel page in mint, sky blue, pink and lilac set in Calibri, laid out for phones, with Help, Example, Time picker and Marina switches at the top. Marina, a photo-style IUD mascot with cartoon eyes, stays at the top as the page scrolls, with a speech bubble showing a different short positive affirmation each day that can be closed. Also called a 15-minute unit calculator or 8-minute rule calculator.">
 <meta name="theme-color" content="#FFF4F9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -64,10 +64,11 @@ main {
   flex-direction: column;
   gap: 28px;
 }
-h1, h2, p, ol, ul, dl, dd { margin: 0; }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
 ol, ul { padding: 0; list-style: none; }
 button, input { font-family: inherit; }
 button { font-size: inherit; color: inherit; cursor: pointer; }
+button, input { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--lilac-mid); outline-offset: 2px; }
 
 /* Header */
@@ -124,6 +125,7 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
 .switch[aria-checked="true"] { color: var(--ink); }
 .switch[aria-checked="true"] .track { background: var(--tone-mid, var(--lilac-mid)); }
 .switch[aria-checked="true"] .knob { transform: translateX(18px); }
+.switch .short { display: none; }
 
 .help {
   background: var(--surface);
@@ -227,7 +229,7 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
   gap: 10px 12px;
 }
 .field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px; min-width: 0; }
-.field span { font-size: 14px; font-weight: 700; color: var(--muted); }
+.field .lab { font-size: 14px; font-weight: 700; color: var(--muted); }
 .field input {
   width: 100%;
   min-width: 0;
@@ -241,8 +243,29 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+.field input[type="time"] { -webkit-appearance: none; appearance: none; text-align: left; }
+.field input[type="time"]::-webkit-date-and-time-value { text-align: left; }
 .field input:hover { border-color: var(--tone-mid); }
 .field input:focus-visible { outline: 3px solid var(--tone-mid); outline-offset: 1px; border-color: var(--tone-mid); }
+
+/* Typed time: a plain box for digits with an AM/PM button inside its right end */
+.typed { position: relative; display: block; }
+.typed input { padding-right: 58px; }
+.ampm {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  height: 32px;
+  min-width: 46px;
+  padding: 0 8px;
+  background: var(--tone-soft);
+  border: 0;
+  border-radius: 9px;
+  color: var(--tone);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ampm:hover { background: var(--tone-mid); color: var(--ink); }
 
 .out {
   flex: 0 0 auto;
@@ -287,17 +310,48 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
 }
 .add-btn:hover { background: var(--tone-mid); color: var(--ink); }
 
-/* Summary */
+/* Summary: one card per billing code, each with its own minutes and Calls */
 .total {
   background: var(--lilac-soft);
   border-radius: 24px;
   padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 .total h2 { font-size: 22px; font-weight: 700; }
-.ledger { display: flex; flex-direction: column; gap: 8px; }
+.tallies { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.tally {
+  min-width: 0;
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  --tone: var(--mint);
+  --tone-mid: var(--mint-mid);
+  --tone-soft: var(--mint-soft);
+}
+.tally.t-indirect { --tone: var(--sky); --tone-mid: var(--sky-mid); --tone-soft: var(--sky-soft); }
+.tally-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.tally-head h3 { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 17px; font-weight: 700; }
+.code {
+  font-size: 16px;
+  color: var(--tone);
+  background: var(--tone-soft);
+  border-radius: 999px;
+  padding: 2px 12px;
+}
+.calls { display: flex; flex-direction: column; align-items: flex-end; }
+.calls-num {
+  font-weight: 700;
+  font-size: 68px;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+.calls-label { font-size: 18px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+.ledger { display: flex; flex-direction: column; gap: 6px; }
 .ledger > div {
   display: flex;
   align-items: baseline;
@@ -307,65 +361,42 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
 .ledger dd {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  font-size: 19px;
+  font-size: 18px;
   white-space: nowrap;
   text-align: right;
 }
-.ledger .direct dd { color: var(--mint); }
-.ledger .indirect dd { color: var(--sky); }
+.ledger .plus dd { color: var(--tone); }
 .ledger .minus dd { color: var(--pink); }
 .ledger .net {
   margin-top: 4px;
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 2px dotted var(--lilac-mid);
   font-weight: 700;
 }
-.ledger .net dd { font-size: 26px; }
+.ledger .net.solo { margin-top: 0; padding-top: 0; border-top: 0; }
+.ledger .net dd { font-size: 22px; }
 .ledger .net small {
   display: block;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 400;
   color: var(--muted);
 }
-
-.units {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 16px 28px;
-  padding-top: 20px;
-  border-top: 2px dotted var(--lilac-mid);
-}
-.units-result { display: flex; flex-direction: column; }
-#units-num {
-  font-weight: 700;
-  font-size: 92px;
-  line-height: 0.9;
+.calc {
   font-variant-numeric: tabular-nums;
-}
-#units-label {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--muted);
-  margin-top: 4px;
-}
-.work { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-#calc-line {
-  font-variant-numeric: tabular-nums;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
 }
 .ruler { display: flex; flex-direction: column; gap: 5px; }
 .strip, .strip-key { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 3px; }
 .strip i {
-  height: 22px;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.8);
+  height: 20px;
+  border-radius: 6px;
+  background: var(--lilac-soft);
   transition: background-color 160ms ease;
   position: relative;
 }
 .strip i.on { background: var(--lilac-mid); }
-.strip.up i.on { background: var(--mint-mid); }
+.strip.up i.on { background: var(--tone-mid); }
 .strip i:nth-child(8)::before {
   content: "";
   position: absolute;
@@ -376,11 +407,11 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
   border-radius: 2px;
   background: var(--ink);
 }
-.strip-key { font-size: 14px; font-weight: 700; color: var(--muted); }
+.strip-key { font-size: 13px; font-weight: 700; color: var(--muted); }
 .strip-key span:first-child { grid-column: 1 / 8; }
 .strip-key span:last-child { grid-column: 8 / 16; padding-left: 2px; }
-#rule-line { font-size: 16px; }
-#warn {
+.rule { font-size: 16px; }
+.warn {
   font-size: 16px;
   font-weight: 700;
   color: var(--pink);
@@ -477,7 +508,7 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
 .bubble-x:hover { background: var(--pink-soft); color: var(--pink); }
 .buddy-fig {
   display: block;
-  transform: rotate(var(--sway, 0deg));
+  transform: rotate(var(--sway, 0deg)) scale(var(--shrink, 1));
   transform-origin: 50% 20%;
   transition: transform 500ms ease-out;
 }
@@ -501,21 +532,72 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
   .bubble::after { right: 42px; }
 }
 
-@media (max-width: 480px) {
-  .buddy { right: 8px; gap: 10px; }
-  .bubble { max-width: 200px; font-size: 15px; }
-  .bubble::after { right: 27px; }
-  .buddy-fig img { height: 150px; }
-  body.has-buddy main { padding-top: 110px; padding-right: 16px; }
-  body.has-buddy .top { padding-right: 84px; }
+/* Phones: tighter spacing, switches in two columns, each row as a compact two-line card,
+   and Marina in a slim band at the top with her bubble beside her. */
+@media (max-width: 600px) {
+  main { padding: 20px 14px 48px; gap: 24px; }
+  .top { gap: 10px; }
   .top h1 { font-size: 30px; }
-  .total { padding: 20px 16px; }
-  .units { grid-template-columns: minmax(0, 1fr); }
-  #units-num { font-size: 76px; }
-  .num { display: none; }
+  .top-toggles {
+    width: 100%;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+    justify-items: start;
+  }
+  .top-toggles .switch { flex-direction: row; height: 38px; }
+  .help { padding: 16px; }
+  .entry-head h2 { font-size: 20px; }
+
+  .row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "num out sw remove" "fields fields fields fields" "note note note note";
+    align-items: center;
+    gap: 8px 10px;
+    padding: 10px 12px 12px;
+  }
+  .row .num { grid-area: num; margin: 0; }
+  .row .out { grid-area: out; min-width: 0; margin: 0; text-align: left; font-size: 18px; line-height: 1.2; }
+  .row .switch { grid-area: sw; position: static; height: 36px; }
+  .row .switch .long { display: none; }
+  .row .switch .short { display: inline; }
+  .row .remove { grid-area: remove; width: 36px; height: 36px; font-size: 20px; }
+  .row .fields { grid-area: fields; flex-wrap: nowrap; gap: 10px; }
+  .row .field { flex: 1 1 0; }
+  .row .note { grid-area: note; }
+  .add-btn { padding: 11px 18px; }
+
+  .total { padding: 16px 12px; border-radius: 20px; }
+  .calls-num { font-size: 60px; }
+  .total-actions button { padding: 10px 16px; }
+
+  .buddy { left: 8px; right: 8px; top: 8px; flex-direction: row; justify-content: flex-end; align-items: flex-start; gap: 13px; }
+  .bubble {
+    flex: 0 1 auto;
+    max-width: none;
+    padding: 9px 32px 10px 12px;
+    font-size: 15px;
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+  .bubble::after {
+    right: -9px;
+    top: 18px;
+    bottom: auto;
+    border-bottom: 0;
+    border-top: 2px solid var(--lilac-mid);
+  }
+  .buddy-fig { flex: 0 0 auto; transform-origin: 100% 0; }
+  .buddy-fig img { height: 116px; }
+  body.has-buddy main { padding-top: max(104px, calc(var(--bubble-h, 84px) + 24px)); padding-right: 14px; }
+  body.has-buddy .top { padding-right: 0; }
+  /* Once the page is scrolled, the bubble steps aside and Marina shrinks into the corner. */
+  body.scrolled .bubble { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+  body.scrolled .buddy-fig { --shrink: 0.68; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .strip i, .switch .track, .switch .knob, .buddy-fig { transition: none; }
+  .strip i, .switch .track, .switch .knob, .buddy-fig, .bubble { transition: none; }
   .buddy-fig img { animation: none; }
 }
 </style>
@@ -534,6 +616,9 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
       <button type="button" class="switch" role="switch" id="example-toggle" data-action="example" aria-checked="false">
         <span class="track" aria-hidden="true"><span class="knob"></span></span><span>Example</span>
       </button>
+      <button type="button" class="switch" role="switch" id="picker-toggle" data-action="picker" aria-checked="false">
+        <span class="track" aria-hidden="true"><span class="knob"></span></span><span>Time picker</span>
+      </button>
       <button type="button" class="switch" role="switch" id="mascot-toggle" data-action="mascot" aria-checked="true" aria-controls="buddy">
         <span class="track" aria-hidden="true"><span class="knob"></span></span><span>Marina</span>
       </button>
@@ -543,12 +628,15 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
   <section class="help" id="help-panel" aria-labelledby="help-h" hidden>
     <h2 id="help-h">How this works</h2>
     <ol>
-      <li><b>Direct Care (PC001)</b> and <b>Indirect Care (PC002)</b>: add a row for each period of the day and enter its start and end time. If you already know how long it was, turn on <b>Minutes</b> for that row and type the number of minutes instead. The minutes for each row show on the right.</li>
-      <li><b>Fee For Service</b>: time to take off. Type the minutes, or turn on <b>Start and end time</b> for that row to enter times instead.</li>
-      <li><b>Summary</b>: direct care plus indirect care, minus fee for service, gives the total minutes.</li>
-      <li><b>Calls</b>: the total minutes divided by 15. Left-over minutes of 1 to 7 round down, and 8 or more round up. For example, 340 minutes is 22 with 10 left over, so 23 Calls.</li>
+      <li><b>Direct Care (PC001)</b>: add a row for each period of the day and enter its start and end time. If you already know how long it was, turn on <b>Minutes</b> for that row and type the number of minutes instead.</li>
+      <li><b>Fee For Service</b>: time taken off direct care. Type the minutes, or turn on <b>Start and end time</b> (shown as <b>Times</b> on a phone) for that row to enter times instead.</li>
+      <li><b>Indirect Care (PC002)</b>: entered the same way as direct care, and counted on its own.</li>
+      <li><b>Summary</b>: two separate results. <b>PC001</b> is direct care minus fee for service. <b>PC002</b> is indirect care.</li>
+      <li><b>Calls</b>: each result's minutes divided by 15. Left-over minutes of 1 to 7 round down, and 8 or more round up. For example, 295 minutes is 19 with 10 left over, so 20 Calls.</li>
     </ol>
     <ul>
+      <li><b>Typing times</b>: with <b>Time picker</b> off, which is how it starts on a phone, type a time as digits: 830 for 8:30, 1215 for 12:15, 230 or 1430 for 2:30 PM. Hours 7 to 11 are read as morning and 12 to 6 as afternoon. Tap <b>AM</b> or <b>PM</b> beside the time to switch it.</li>
+      <li><b>Time picker</b>: turn this on to choose times from your device's scrolling time picker instead of typing.</li>
       <li>Use the &times; button to remove a row, and <b>Clear all</b> at the bottom to empty every section.</li>
       <li>Turn on <b>Example</b> to see sample entries. Turn it off to get your own entries back.</li>
       <li>Your entries are kept in this browser for today. The tool opens blank on a new day.</li>
@@ -567,6 +655,16 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     <button type="button" class="add-btn" id="dc-add" data-action="add" data-list="dc">+ Add period</button>
   </section>
 
+  <section class="entry sub" aria-labelledby="ffs-h">
+    <div class="entry-head">
+      <h2 id="ffs-h"><span class="sign" aria-hidden="true">&minus;</span>Fee For Service</h2>
+      <span class="subtotal" id="ffs-subtotal"></span>
+    </div>
+    <p class="hint">Time taken off direct care (PC001). Enter minutes, or switch a row to start and end time.</p>
+    <ol class="rows" id="ffs-rows"></ol>
+    <button type="button" class="add-btn" id="ffs-add" data-action="add" data-list="ffs">+ Add subtraction</button>
+  </section>
+
   <section class="entry ind" aria-labelledby="ic-h">
     <div class="entry-head">
       <h2 id="ic-h"><span class="sign" aria-hidden="true">+</span>Indirect Care (PC002)</h2>
@@ -576,35 +674,42 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     <button type="button" class="add-btn" id="ic-add" data-action="add" data-list="ic">+ Add period</button>
   </section>
 
-  <section class="entry sub" aria-labelledby="ffs-h">
-    <div class="entry-head">
-      <h2 id="ffs-h"><span class="sign" aria-hidden="true">&minus;</span>Fee For Service</h2>
-      <span class="subtotal" id="ffs-subtotal"></span>
-    </div>
-    <p class="hint">Time taken off the care total. Enter minutes, or switch a row to start and end time.</p>
-    <ol class="rows" id="ffs-rows"></ol>
-    <button type="button" class="add-btn" id="ffs-add" data-action="add" data-list="ffs">+ Add subtraction</button>
-  </section>
-
   <section class="total" aria-labelledby="sum-h">
     <h2 id="sum-h">Summary</h2>
-    <dl class="ledger">
-      <div class="direct"><dt>Direct care (PC001)</dt><dd id="sum-dc"></dd></div>
-      <div class="indirect"><dt>Indirect care (PC002)</dt><dd id="sum-ic"></dd></div>
-      <div class="minus"><dt>Fee for service</dt><dd id="sum-ffs"></dd></div>
-      <div class="net"><dt>Total minutes</dt><dd><span id="sum-net"></span><small id="sum-hours"></small></dd></div>
-    </dl>
-    <p id="warn" hidden></p>
-    <div class="units">
-      <p class="units-result" aria-live="polite"><span id="units-num">0</span><span id="units-label">Calls</span></p>
-      <div class="work">
-        <p id="calc-line"></p>
+    <div class="tallies">
+      <article class="tally t-direct" aria-labelledby="pc1-h">
+        <div class="tally-head">
+          <h3 id="pc1-h"><span class="code">PC001</span>Direct care</h3>
+          <p class="calls" aria-live="polite"><span class="calls-num" id="pc1-num">0</span><span class="calls-label" id="pc1-label">Calls</span></p>
+        </div>
+        <dl class="ledger">
+          <div class="plus"><dt>Direct care</dt><dd id="sum-dc"></dd></div>
+          <div class="minus"><dt>Fee for service</dt><dd id="sum-ffs"></dd></div>
+          <div class="net"><dt>Minutes</dt><dd><span id="pc1-net"></span><small id="pc1-hours"></small></dd></div>
+        </dl>
+        <p class="warn" id="pc1-warn" hidden></p>
+        <p class="calc" id="pc1-calc"></p>
         <div class="ruler" aria-hidden="true">
-          <div class="strip" id="strip"></div>
+          <div class="strip" id="pc1-strip"></div>
           <div class="strip-key"><span>1 to 7 round down</span><span>8 or more round up</span></div>
         </div>
-        <p id="rule-line"></p>
-      </div>
+        <p class="rule" id="pc1-rule"></p>
+      </article>
+      <article class="tally t-indirect" aria-labelledby="pc2-h">
+        <div class="tally-head">
+          <h3 id="pc2-h"><span class="code">PC002</span>Indirect care</h3>
+          <p class="calls" aria-live="polite"><span class="calls-num" id="pc2-num">0</span><span class="calls-label" id="pc2-label">Calls</span></p>
+        </div>
+        <dl class="ledger">
+          <div class="net solo"><dt>Minutes</dt><dd><span id="pc2-net"></span><small id="pc2-hours"></small></dd></div>
+        </dl>
+        <p class="calc" id="pc2-calc"></p>
+        <div class="ruler" aria-hidden="true">
+          <div class="strip" id="pc2-strip"></div>
+          <div class="strip-key"><span>1 to 7 round down</span><span>8 or more round up</span></div>
+        </div>
+        <p class="rule" id="pc2-rule"></p>
+      </article>
     </div>
     <div class="total-actions">
       <button type="button" data-action="copy">Copy summary</button>
@@ -638,6 +743,9 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
   function otherMode(list) { return DEFAULT_MODE[list] === "times" ? "minutes" : "times"; }
   var state = null;
   var undoState = null;
+  // How times are entered: "typed" (digits in a plain box) or "picker" (the device's time picker).
+  var timeEntry = "picker";
+  var coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- pure calculation ---------- */
@@ -645,7 +753,42 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     var m = /^(\d{1,2}):(\d{2})/.exec(t || "");
     return m ? Number(m[1]) * 60 + Number(m[2]) : null;
   }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function hhmm(total) { return pad(Math.floor(total / 60)) + ":" + pad(total % 60); }
+  function clock(total) { return ((Math.floor(total / 60) % 12) || 12) + ":" + pad(total % 60); }
+  function half(total) { return total >= 720 ? "PM" : "AM"; }
+  // Reads a typed time and returns minutes after midnight, or null if it is not a time.
+  // Digits are enough: 830, 0830, 1430, 9. Without am or pm, hours 1 to 6 are taken as afternoon
+  // and 7 to 11 as morning; a leading zero or a 24-hour value is taken as written.
+  // notBefore is the start time when reading an end time: an end that would fall before it
+  // in the morning is moved to the afternoon.
+  function parseTyped(text, notBefore) {
+    var m = /^(\d{1,2})(?:[:.\s]?(\d{2}))?\s*(?:([ap])\.?m?\.?)?$/.exec(String(text || "").trim().toLowerCase());
+    if (!m) return null;
+    var h = Number(m[1]), mm = m[2] ? Number(m[2]) : 0, suffix = m[3];
+    var asWritten = m[1].length === 2 && m[1].charAt(0) === "0";
+    if (mm > 59 || h > 23) return null;
+    if (suffix) {
+      if (h < 1 || h > 12) return null;
+      return ((h % 12) + (suffix === "p" ? 12 : 0)) * 60 + mm;
+    }
+    if (!asWritten && h >= 1 && h <= 6) h += 12;
+    var total = h * 60 + mm;
+    if (!asWritten && notBefore != null && h < 12 && total < notBefore) total += 720;
+    return total;
+  }
+  // A typed time that cannot be read: "typing" while the box is still being edited, "bad-time" once left.
+  function typedProblem(row) {
+    var bad = false, typing = false;
+    ["start", "end"].forEach(function (k) {
+      if (!row[k + "Bad"]) return;
+      if (row[k + "Left"]) bad = true; else typing = true;
+    });
+    return bad ? "bad-time" : (typing ? "typing" : "");
+  }
   function span(row) {
+    var problem = timeEntry === "typed" ? typedProblem(row) : "";
+    if (problem) return { min: 0, status: problem };
     var s = toMin(row.start), e = toMin(row.end);
     if (s === null && e === null) return { min: 0, status: "empty" };
     if (s === null) return { min: 0, status: "need-start" };
@@ -695,7 +838,7 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     var period = function (list, s, e) { var r = newRow(list); r.mode = "times"; r.start = s; r.end = e; return r; };
     var mins = function (list, n) { var r = newRow(list); r.mode = "minutes"; r.minutes = n; return r; };
     state.dc = [period("dc", "08:00", "10:30"), period("dc", "11:15", "12:00"), period("dc", "13:00", "15:20")];
-    state.ic = [period("ic", "15:30", "16:00"), mins("ic", "15")];
+    state.ic = [period("ic", "15:30", "16:00"), mins("ic", "20")];
     state.ffs = [mins("ffs", "15"), period("ffs", "09:00", "09:25")];
   }
   // The Example switch sets the person's own entries aside and brings them back when turned off.
@@ -758,20 +901,52 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function ampmLabel(label, total) {
+    return label + " time is " + half(total) + ". Switch to " + (total >= 720 ? "AM" : "PM") + ".";
+  }
   function timeField(list, r, field, label) {
     var id = list + "-" + r.id + "-" + field;
-    return '<label class="field" for="' + id + '"><span>' + label + '</span>' +
-      '<input type="time" id="' + id + '" data-list="' + list + '" data-id="' + r.id +
-      '" data-field="' + field + '" value="' + esc(r[field]) + '"></label>';
+    var attrs = ' id="' + id + '" data-list="' + list + '" data-id="' + r.id + '" data-field="' + field + '"';
+    var lab = '<label class="lab" for="' + id + '">' + label + '</label>';
+    if (timeEntry === "picker") {
+      return '<div class="field">' + lab + '<input type="time"' + attrs + ' value="' + esc(r[field]) + '"></div>';
+    }
+    var total = toMin(r[field]), shown = r[field + "Bad"] || (total === null ? "" : clock(total));
+    return '<div class="field">' + lab + '<span class="typed">' +
+      '<input type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="e.g. 830" data-typed="1"' + attrs +
+      ' value="' + esc(shown) + '">' +
+      '<button type="button" class="ampm" id="' + id + '-ampm" data-action="ampm" data-list="' + list + '" data-id="' + r.id +
+      '" data-field="' + field + '" data-label="' + label + '"' +
+      (total === null ? ' hidden>' : ' aria-label="' + ampmLabel(label, total) + '">' + half(total)) + '</button></span></div>';
+  }
+  function setChip(list, row, field) {
+    var chip = $(list + "-" + row.id + "-" + field + "-ampm");
+    if (!chip) return;
+    var total = toMin(row[field]);
+    chip.hidden = total === null;
+    if (total === null) return;
+    chip.textContent = half(total);
+    chip.setAttribute("aria-label", ampmLabel(chip.dataset.label, total));
+  }
+  // Takes what is in a typed time box into the row. While the box is being edited the text is
+  // left alone; once it is left, a readable time is tidied to h:mm.
+  function readTyped(el, row, left) {
+    var field = el.dataset.field, raw = el.value.trim();
+    var total = raw === "" ? null : parseTyped(raw, field === "end" ? toMin(row.start) : null);
+    row[field] = total === null ? "" : hhmm(total);
+    row[field + "Bad"] = raw !== "" && total === null ? raw : "";
+    row[field + "Left"] = left;
+    if (left && total !== null) el.value = clock(total);
+    setChip(el.dataset.list, row, field);
   }
   var WHAT = { dc: "direct care period ", ic: "indirect care period ", ffs: "fee for service subtraction " };
   function rowHtml(list, r, i) {
     var other = otherMode(list), fields;
     if (r.mode === "minutes") {
       var mid = list + "-" + r.id + "-minutes";
-      fields = '<label class="field" for="' + mid + '"><span>Minutes</span>' +
+      fields = '<div class="field"><label class="lab" for="' + mid + '">Minutes</label>' +
         '<input type="number" id="' + mid + '" min="0" step="1" inputmode="numeric" placeholder="0" data-list="' + list +
-        '" data-id="' + r.id + '" data-field="minutes" value="' + esc(r.minutes) + '"></label>';
+        '" data-id="' + r.id + '" data-field="minutes" value="' + esc(r.minutes) + '"></div>';
     } else {
       fields = timeField(list, r, "start", "Start") + timeField(list, r, "end", "End");
     }
@@ -779,7 +954,7 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     var sw = '<button type="button" class="switch" role="switch" id="' + list + "-" + r.id + '-mode" data-action="mode" data-list="' +
       list + '" data-id="' + r.id + '" aria-checked="' + (r.mode === other) + '">' +
       '<span class="track" aria-hidden="true"><span class="knob"></span></span>' +
-      '<span>' + (other === "minutes" ? "Minutes" : "Start and end time") + '</span></button>';
+      (other === "minutes" ? '<span>Minutes</span>' : '<span class="long">Start and end time</span><span class="short">Times</span>') + '</button>';
     return '<li class="row" data-id="' + r.id + '">' +
       '<span class="num" aria-hidden="true">' + (i + 1) + '</span>' + sw +
       '<div class="fields">' + fields + '</div>' +
@@ -801,7 +976,8 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     "need-start": "Add a start time.",
     "need-end": "Add an end time.",
     "reversed": "The end time is before the start time, so this is not counted.",
-    "invalid": "Enter whole minutes, 0 or more."
+    "invalid": "Enter whole minutes, 0 or more.",
+    "bad-time": "Type the time as digits, such as 830 or 1430."
   };
   function showRow(list, r, res, extra) {
     var out = $(list + "-" + r.id + "-out"), note = $(list + "-" + r.id + "-note");
@@ -822,11 +998,39 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     var t = { res: {} };
     LISTS.forEach(function (l) { t.res[l] = state[l].map(rowValue); });
     LISTS.forEach(function (l) { t[l] = t.res[l].reduce(sum, 0); });
-    t.net = t.dc + t.ic - t.ffs;
-    t.c = toCalls(t.net);
+    // Two separate results: PC001 is direct care less fee for service, PC002 is indirect care.
+    t.pc1 = t.dc - t.ffs;
+    t.pc2 = t.ic;
+    t.c1 = toCalls(t.pc1);
+    t.c2 = toCalls(t.pc2);
     return t;
   }
   function signed(n) { return (n < 0 ? MINUS + Math.abs(n) : n) + " min"; }
+  function showTally(p, net, c) {
+    $(p + "-num").textContent = c.calls;
+    $(p + "-label").textContent = c.calls === 1 ? "Call" : "Calls";
+    $(p + "-net").textContent = signed(net);
+    $(p + "-hours").textContent = hours(net);
+    var calc, rule;
+    if (net <= 0) {
+      calc = "0 \u00F7 15 = 0";
+      rule = "No minutes to turn into Calls yet.";
+    } else if (c.rem === 0) {
+      calc = net + " \u00F7 15 = " + c.whole + " exactly";
+      rule = "No minutes left over, so nothing to round.";
+    } else {
+      calc = net + " \u00F7 15 = " + c.whole + " full, " + c.rem + " min left over";
+      rule = plural(c.rem, "left-over minute") + (c.up ? " is 8 or more, so it rounds up to " : " is under 8, so it rounds down to ") +
+        plural(c.calls, "Call") + ".";
+    }
+    $(p + "-calc").textContent = calc;
+    $(p + "-rule").textContent = rule;
+    var strip = $(p + "-strip");
+    strip.classList.toggle("up", c.up);
+    Array.prototype.forEach.call(strip.children, function (cell, i) {
+      cell.classList.toggle("on", i < c.rem);
+    });
+  }
   function recalc() {
     var t = totals();
 
@@ -844,42 +1048,19 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
         showRow(list, r, res[i], overlap[i] ? "Overlaps period " + overlap[i] + ", so those minutes are counted twice." : "");
       });
       $(list + "-subtotal").textContent = t[list] + " min";
-      $("sum-" + list).textContent = t[list] + " min";
     });
     state.ffs.forEach(function (r, i) { showRow("ffs", r, t.res.ffs[i], ""); });
     $("ffs-subtotal").textContent = MINUS + t.ffs + " min";
+    $("sum-dc").textContent = t.dc + " min";
     $("sum-ffs").textContent = MINUS + " " + t.ffs + " min";
-    $("sum-net").textContent = signed(t.net);
-    $("sum-hours").textContent = hours(t.net);
 
-    var warn = $("warn");
-    warn.hidden = t.net >= 0;
-    warn.textContent = t.net < 0
-      ? "Fee for service is " + plural(Math.abs(t.net), "minute") + " more than direct and indirect care together. Check the entries above."
+    showTally("pc1", t.pc1, t.c1);
+    showTally("pc2", t.pc2, t.c2);
+    var warn = $("pc1-warn");
+    warn.hidden = t.pc1 >= 0;
+    warn.textContent = t.pc1 < 0
+      ? "Fee for service is " + plural(Math.abs(t.pc1), "minute") + " more than direct care. Check the entries above."
       : "";
-
-    var c = t.c;
-    $("units-num").textContent = c.calls;
-    $("units-label").textContent = c.calls === 1 ? "Call" : "Calls";
-    var calc, rule;
-    if (t.net <= 0) {
-      calc = "0 ÷ 15 = 0";
-      rule = "No minutes to turn into Calls yet.";
-    } else if (c.rem === 0) {
-      calc = t.net + " ÷ 15 = " + c.whole + " exactly";
-      rule = "No minutes left over, so nothing to round.";
-    } else {
-      calc = t.net + " ÷ 15 = " + c.whole + " full, " + c.rem + " min left over";
-      rule = plural(c.rem, "left-over minute") + (c.up ? " is 8 or more, so it rounds up to " : " is under 8, so it rounds down to ") +
-        plural(c.calls, "Call") + ".";
-    }
-    $("calc-line").textContent = calc;
-    $("rule-line").textContent = rule;
-    var strip = $("strip");
-    strip.classList.toggle("up", c.up);
-    Array.prototype.forEach.call(strip.children, function (cell, i) {
-      cell.classList.toggle("on", i < c.rem);
-    });
 
     $("example-banner").hidden = !state.example;
     $("example-toggle").setAttribute("aria-checked", String(!!state.example));
@@ -901,8 +1082,19 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     if (!el.dataset || !el.dataset.field) return;
     var row = find(el.dataset.list, el.dataset.id);
     if (!row) return;
-    row[el.dataset.field] = el.value;
+    if (el.dataset.typed) readTyped(el, row, false);
+    else row[el.dataset.field] = el.value;
     touched();
+    recalc();
+    save();
+  });
+  // Leaving a typed time box: tidy the text, or flag it if it cannot be read.
+  app.addEventListener("change", function (e) {
+    var el = e.target;
+    if (!el.dataset || !el.dataset.typed) return;
+    var row = find(el.dataset.list, el.dataset.id);
+    if (!row) return;
+    readTyped(el, row, true);
     recalc();
     save();
   });
@@ -918,6 +1110,18 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     } else if (action === "mascot") {
       setMascot($("buddy").hidden);
       return;
+    } else if (action === "picker") {
+      setTimeEntry(timeEntry === "picker" ? "typed" : "picker", true);
+      renderAll();
+      return;
+    } else if (action === "ampm") {
+      row = find(list, btn.dataset.id);
+      var was = row ? toMin(row[btn.dataset.field]) : null;
+      if (was === null) return;
+      touched();
+      row[btn.dataset.field] = hhmm((was + 720) % 1440);
+      setChip(list, row, btn.dataset.field);
+      recalc();
     } else if (action === "example") {
       touched();
       setExample(!state.example);
@@ -950,7 +1154,9 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
       blankState();
       $("copy-status").textContent = "";
       renderAll();
-      $("dc-" + state.dc[0].id + "-start").focus();
+      // On a touch screen, focusing a box would pop the keyboard up, so just go back to the top.
+      if (coarse) window.scrollTo(0, 0);
+      else $("dc-" + state.dc[0].id + "-start").focus();
     } else if (action === "undo") {
       if (!undoState) return;
       state = clean(JSON.parse(undoState)) || blankState();
@@ -958,11 +1164,11 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
       renderAll();
     } else if (action === "copy") {
       var t = totals();
-      var text = "Direct care (PC001): " + t.dc + " min\n" +
-        "Indirect care (PC002): " + t.ic + " min\n" +
-        "Fee for service: " + MINUS + t.ffs + " min\n" +
-        "Total minutes: " + signed(t.net) + "\n" +
-        "Calls (total ÷ 15, 8 or more left over rounds up): " + t.c.calls;
+      var text = "PC001 direct care: " + plural(t.c1.calls, "Call") + "\n" +
+        "  Direct care " + t.dc + " min " + MINUS + " fee for service " + t.ffs + " min = " + signed(t.pc1) + "\n" +
+        "PC002 indirect care: " + plural(t.c2.calls, "Call") + "\n" +
+        "  Indirect care " + t.ic + " min\n" +
+        "Calls are minutes \u00F7 15, and 8 or more left-over minutes round up.";
       var status = $("copy-status");
       var failed = function () { status.textContent = "Copying is blocked here. Select the numbers above to copy them."; };
       try {
@@ -972,6 +1178,24 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     }
     save();
   });
+
+  /* ---------- how times are entered ---------- */
+  // Typed entry is the default on touch screens; the device's time picker is the default elsewhere.
+  // The Time picker switch overrides that, and the choice is remembered.
+  var TIME_KEY = "direct-care-minutes-time-entry";
+  function savedTimeEntry() {
+    var v = null;
+    try { v = localStorage.getItem(TIME_KEY); } catch (e) { /* storage unavailable */ }
+    return v === "typed" || v === "picker" ? v : (coarse ? "typed" : "picker");
+  }
+  function setTimeEntry(kind, remember) {
+    timeEntry = kind;
+    if (remember) { try { localStorage.setItem(TIME_KEY, kind); } catch (e) { /* storage unavailable */ } }
+    $("picker-toggle").setAttribute("aria-checked", String(kind === "picker"));
+    if (state) LISTS.forEach(function (l) {
+      state[l].forEach(function (r) { r.startBad = r.endBad = ""; });
+    });
+  }
 
   /* ---------- mascot ---------- */
   // Hidden or shown is remembered on its own, so it outlasts the daily reset of the entries.
@@ -994,7 +1218,16 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
     $("buddy").hidden = !on;
     $("mascot-toggle").setAttribute("aria-checked", String(on));
     document.body.classList.toggle("has-buddy", on);
+    fitBubble();
   }
+  // On a phone the page starts below the speech bubble, so its height is passed to the layout.
+  function fitBubble() {
+    var bubble = $("bubble");
+    var height = !$("buddy").hidden && !bubble.hidden ? bubble.offsetHeight : 0;
+    document.body.style.setProperty("--bubble-h", height + "px");
+  }
+  window.addEventListener("resize", fitBubble);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBubble);
   function setMascot(on) {
     try { localStorage.setItem(MASCOT_KEY, on ? "on" : "off"); } catch (e) { /* storage unavailable */ }
     showMascot(on);
@@ -1013,6 +1246,7 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
   window.addEventListener("scroll", function () {
     var y = window.scrollY, lean = Math.max(-7, Math.min(7, (y - lastY) * 0.25));
     lastY = y;
+    document.body.classList.toggle("scrolled", y > 40);
     if (calm) return;
     var fig = $("buddy-fig");
     fig.style.setProperty("--sway", lean + "deg");
@@ -1023,8 +1257,10 @@ button { font-size: inherit; color: inherit; cursor: pointer; }
   /* ---------- boot ---------- */
   function start(data) {
     state = clean(data) || load() || blankState();
-    var strip = $("strip");
-    for (var i = 0; i < 15; i++) strip.appendChild(document.createElement("i"));
+    setTimeEntry(savedTimeEntry(), false);
+    ["pc1-strip", "pc2-strip"].forEach(function (id) {
+      for (var i = 0; i < 15; i++) $(id).appendChild(document.createElement("i"));
+    });
     $("today").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
     renderAll();
     showMascot(mascotWanted());
